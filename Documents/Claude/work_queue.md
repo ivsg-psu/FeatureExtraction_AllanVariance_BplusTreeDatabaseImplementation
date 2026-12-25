@@ -9,11 +9,11 @@ Next IDs: Q005 · S001 · W011 · D004 · T001 · B003 · L001 · R001
 
 ## Names
 - **AVAR, FAVAR**: Allan variance, and the fast algorithm for it (`fcn_AVAR_favar`).
-- **AllanVarianceClassLibrary**: the IVSG repo that is the home of the shared `fcn_AVAR_` functions; six are copied here.
+- **AllanVarianceClassLibrary**: the IVSG repo that is the home of the shared `fcn_AVAR_` functions, installed here by the main demo.
 - **BreakDataIntoLaps**: another IVSG repo, whose README was copied here.
 
 ## Priorities
-*As of: 2026-12-25 00:59*
+*As of: 2026-12-25 01:32*
 *One card per open W- or T-item, ranked in the user's order (#1 first). Status is Now, Waiting, Paused, Blocked or Someday; Next by is the user's first name, Claude, or a repo. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 Draft demos show what the tree does
@@ -48,23 +48,6 @@ Next IDs: Q005 · S001 · W011 · D004 · T001 · B003 · L001 · R001
 - **Waits on:** Q004
 - **As of:** 2026-12-25 00:59
 - **ID:** W009
-
-### #3 The library runs here without a warning
-*Waiting on AllanVarianceClassLibrary: REQ_BPlusTreeImplementation_W010. Two small faults in its release AVAR_2026_12_25; no result is affected.*
-- **Status:** Blocked
-- **Goal:** G1
-- **What:** The library's checks name an input type that DebugTools does not know, which prints a warning in the comparison; and its release lists no dependencies.
-- **Why:** A newcomer who repeats the comparison sees a warning that looks like a fault here.
-- **How:** The fix is in the library; here only the newer release is installed.
-- **Then:** Run the comparison once and check that the warning is gone.
-- **Next by:** AllanVarianceClassLibrary
-- **Next:** Answer the request.
-- **Sean's part:** Unattended
-- **Duration:** Claude 5 min
-- **Can start:** after the library's next release
-- **Waits on:** a later release of AllanVarianceClassLibrary
-- **As of:** 2026-12-25 00:59
-- **ID:** W010
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
@@ -108,7 +91,8 @@ Next IDs: Q005 · S001 · W011 · D004 · T001 · B003 · L001 · R001
   8. Not changed: the two study scripts, `BplusTree.py`, and the six `fcn_AVAR_` copies, which have no test scripts here (their home is the library). No code zips, nothing over 20 MB found.
 
 ## Finished (newest first)
-- 2026-12-25 W004, the shared AVAR functions come from the library: AVAR_2026_12_25 is listed in `dependencies.json` and installed by the main demo; the four old copies are in `Archive/`, off the path. The two noise generators stay here, since the library does not have them under these names. Results the same to the last digit; both MATLAB study scripts run and match the saved signals and plots, confidence bounds included, apart from the top level (W009). Merge pending.
+- 2026-12-25 W010, the library runs here without a warning: fixed in its release AVAR_2026_12_25b, which also lists its own dependencies. Checked here: no warning, and both study scripts match the saved files as before. The receipt for REQ_BPlusTreeImplementation_W010 has not come yet.
+- 2026-12-25 W004, the shared AVAR functions come from the library: it is listed in `dependencies.json`, and the main demo installs its newest release (AVAR_2026_12_25 first, now AVAR_2026_12_25b); the four old copies are in `Archive/`, off the path. The two noise generators stay here, since the library does not have them under these names. Results the same to the last digit; both MATLAB study scripts run and match the saved signals and plots, confidence bounds included, apart from the top level (W009). Merge pending.
 - 2026-12-25 W007, the repo follows the IVSG template, release v1.10: main demo with the unchanged bootstrap block, installer, `dependencies.json`, `DemoScripts/`, `Data/`; the three copied demo functions pass their test scripts. Merge pending.
 - 2026-12-25 The saved signals, FAVAR curves and tree points checked against the scripts: all the same, apart from the top level (W009). The confidence bounds are left for W004.
 - 2026-12-25 W001, the README describes this repo: merged into main by Sean with the tests, the repairs and the kit files (pull request 1, commit e78ed7d).

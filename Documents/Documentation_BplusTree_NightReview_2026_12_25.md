@@ -33,7 +33,7 @@ Checked on 2026-12-25 in MATLAB R2025b, reading only:
 | The tree's points in the same plots | the stored results `bpTree_*AVAR.csv` | the same, but without the top level (section 3) |
 | The stored results | the ordinary Allan variance of the same signal | within 1.0% for white noise plus random walk, where there are at least 50 blocks; far apart at 7 and 2 blocks |
 
-Then the library was installed (AVAR_2026_12_25) in place of the four old copies, and both MATLAB study scripts were run once, hidden:
+Then the library was installed (AVAR_2026_12_25) in place of the four old copies, and both MATLAB study scripts were run, hidden. They were run once more with its second release, AVAR_2026_12_25b, with the same results; the comparison with the old copies (first row) was made with the first release only:
 
 | Run | Result |
 |---|---|
