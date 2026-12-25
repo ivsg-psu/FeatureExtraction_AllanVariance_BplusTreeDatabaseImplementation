@@ -57,16 +57,21 @@ When a leaf gets a fourth time, it splits in two. When a node higher up gets too
    git clone https://github.com/ivsg-psu/FeatureExtraction_AllanVariance_BplusTreeDatabaseImplementation
    ```
 
-2. For the tree: Python 3 with the packages `pandas` and `matplotlib`.
-3. For the test signals and the comparison: MATLAB R2019a or newer, with the Statistics and Machine Learning Toolbox.
+2. For the demos: MATLAB. The code is tested on R2025b and needs at least R2021a. In MATLAB, run `script_demo_BplusTree.m` from the root of the repo. It sets the MATLAB path and opens a menu of demos; it installs nothing.
+3. To compute the tree yourself: Python 3 with the packages `pandas` and `matplotlib`.
+4. To repeat the test signals and the comparison: also MATLAB's Statistics and Machine Learning Toolbox.
 
-No other IVSG repo is needed. The MATLAB functions used here are copies of functions whose home is the AllanVarianceClassLibrary repo; corrections to them are made there.
+No other IVSG repo is needed: `dependencies.json`, the list of libraries the demo script would install into a `Utilities/` folder, is empty. The MATLAB functions used here are copies of functions whose home is the AllanVarianceClassLibrary repo; corrections to them are made there.
 
 ## Repo Structure
 
-- `Functions/`: all code, the test signals (`test_data.csv`) and the results of the tree (`bpTree_WNAVAR.csv`, `bpTree_RWAVAR.csv`, `bpTree_WNpRWAVAR.csv`).
+- `script_demo_BplusTree.m`: the script to run first. It sets the path and opens the demo menu.
+- `DemoScripts/`: the demos in that menu.
+- `Functions/`: all other code, the test signals (`test_data.csv`) and the results of the tree (`bpTree_WNAVAR.csv`, `bpTree_RWAVAR.csv`, `bpTree_WNpRWAVAR.csv`).
 - `Images/`: the figures, as `.svg` and `.eps`, and the MATLAB plots as `.fig` and `.eps`.
-- `Documents/`: notes on the work in this repo.
+- `Documents/`: an explanation of each demo, and notes on the work in this repo.
+- `Data/`: a description of the data files, which are in `Functions/`.
+- `Installer/`: the standard IVSG installer, for when `dependencies.json` lists libraries.
 
 In the file names, WN stands for white noise, RW for random walk, and WNpRW for white noise plus random walk.
 
@@ -93,8 +98,23 @@ In the file names, WN stands for white noise, RW for random walk, and WNpRW for 
 - `fcn_AVAR_empiricalDOFofAVARofNoise`: the degrees of freedom behind those bounds, by noise type.
 - `fcn_AVAR_generateWhiteNoise`, `fcn_AVAR_generateRandomWalk`: the noise generators.
 - `fcn_AVAR_checkInputsToFunctions`: the input checks that the other functions share.
+- `fcn_BplusTree_demoMenu`, `fcn_BplusTree_demoPanels`, `fcn_BplusTree_demoIcon`: the demo menu, the demo player and its button icons, copied from the IVSG template. Each has a test script, `script_test_fcn_BplusTree_...`.
 
 ## Usage
+
+### Watch the demos
+
+Run `script_demo_BplusTree` in MATLAB and choose a demo from its menu. Each takes less than half a minute, reads stored results and needs no Python. They are drafts.
+
+| Demo | Shows | Explanation |
+|---|---|---|
+| 1 | From a tree of 17 samples to the Allan variance | [treeToAvar](Documents/Documentation_BplusTree_DemoExplanation_treeToAvar.md) |
+| 2 | The tree against the ordinary Allan variance | [compareToAvar](Documents/Documentation_BplusTree_DemoExplanation_compareToAvar.md) |
+| 3 | Read the kind of noise from the tree's curve | [noiseTypes](Documents/Documentation_BplusTree_DemoExplanation_noiseTypes.md) |
+
+![The ordinary Allan variance as a blue curve and the tree's results as red circles on it](Images/DemoExplanation_compareToAvar_lastPanel.png)
+
+*Demo 2: with 50 blocks or more, the tree and the ordinary Allan variance agree within 1.0%.*
 
 ### Use the tree on your own data
 
@@ -121,7 +141,7 @@ Run every step from the `Functions` folder, because the files are opened by name
    ```
 
    It reads the white noise plus random walk signal, **overwrites** `bpTree_WNpRWAVAR.csv`, saves a plot as `AVAR_whiterandom.png` and shows it. The white noise and the random walk have their own blocks of code near the end of the file, commented out. Use one block at a time: all three fill the same tree.
-3. **The comparison.** Run `script_compareBtreeWithFavar` in MATLAB. It clears the workspace and closes all figures first, then draws the comparison for each of the three signals.
+3. **The comparison.** Run `script_compareBtreeWithFavar` in MATLAB. It clears the workspace and closes all figures first, then draws the comparison for each of the three signals. In R2025b it shows one more point of the tree than the saved plots in `Images/`, at 131072 samples; see [Known Limits](#known-limits).
 
 ## Expected Results
 
@@ -150,11 +170,12 @@ python -m unittest -v test_BplusTree
 
 The tests compare the tree's shape with the figures above, the AVAR of short signals with values worked out by hand, and the AVAR of the three test signals with the stored results. They write nothing in the repo and open no window. The run takes about a minute.
 
-All 15 tests passed on 2026-12-25 with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2. The MATLAB functions have no tests in this repo.
+All 15 tests passed on 2026-12-25 with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2. In MATLAB, `script_test_fcn_BplusTree_demoPanels`, `_demoMenu` and `_demoIcon` test the demo functions. The `fcn_AVAR_` functions have no tests in this repo.
 
 ## Known Limits
 
 - **Repeated times.** Samples with the same time stay together in one leaf and are all counted. A leaf then holds more samples than usual, so many repeats make the block sizes uneven.
+- **The longest interval in the comparison plots.** The top level of the tree has only two nodes, so its estimate means little. `script_compareBtreeWithFavar` drops the first row that `readmatrix` returns. In the saved plots that row was this level; in MATLAB R2025b it is the header line of the file, so the point is drawn.
 - **Blocks do not overlap** in the tree, while FAVAR uses overlapping blocks. The tree's estimate therefore scatters more, mostly at long intervals.
 
 ## License

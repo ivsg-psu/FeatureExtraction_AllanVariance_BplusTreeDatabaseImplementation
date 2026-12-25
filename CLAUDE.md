@@ -18,7 +18,7 @@
 ## Purpose
 Estimates Allan variance (AVAR) from data stored in a B+ tree: each level of the tree groups the samples into nodes, and the differences between neighboring node means give the AVAR at that level's average node size (from Functions/BplusTree.py:247-286). MATLAB scripts make the noise test signals and compare the tree's estimate with the FAVAR algorithm and its confidence bounds (from Functions/script_compareBtreeWithFavar.m:3). Who uses it: waiting on Sean.
 
-State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten for this repo and merged on 2026-12-25 (W001). Tests exist for the Python tree only; all pass (2026-12-25). No demo, no installer (from the file list).
+State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten for this repo and merged on 2026-12-25 (W001). Tests exist for the Python tree only; all pass (2026-12-25). Follows the IVSG template, release v1.10; the three demos are drafts (W008).
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -32,12 +32,13 @@ Claude has run the tests only, not steps 1 to 3 on the full signals. The three s
 2. Tree estimate: `python BplusTree.py`; needs pandas and matplotlib. As committed it does only the white noise + random walk column; the other two columns are commented-out blocks, to be used one at a time since all fill the same tree (from the end of Functions/BplusTree.py).
 3. Comparison, 4 figures: `script_compareBtreeWithFavar` in MATLAB (from Functions/script_compareBtreeWithFavar.m).
 - Tests of the tree, from the repo's root: `py -3.12 -m unittest discover -v -s Functions`; about a minute, no window, nothing written in the repo (from Functions/test_BplusTree.py). On Sean's computer it is always `py -3.12`: plain `python` does not work, and the default Python there lacks the packages. The MATLAB functions have no tests here.
-- Demo script: none.
+- Demo script: `script_demo_BplusTree` in MATLAB, from the repo's root; sets the path and opens a menu of three draft demos. Tests of its functions: `script_test_fcn_BplusTree_demoPanels` (about 2 min), `_demoMenu`, `_demoIcon`.
 
 ## Layout (only what differs from the profile's standard)
 - `Functions/`: the Python tree, the MATLAB functions and scripts, and also the data: `test_data.csv` and the results `bpTree_*AVAR.csv` (from the file list).
 - `Images/`: figures as .eps, .svg and .fig; no script saves them, so probably saved by hand (from a search of `Functions/`).
-- No `Data/`, `Installer/` or root demo script (from the file list).
+- `Data/` holds only its README, which describes the data files in `Functions/`.
+- Short name in function names and flags: `BplusTree` (`fcn_BplusTree_...`, `MATLABFLAG_BPLUSTREE_...`), from the main demo's settings.
 
 ## Single sources ("one list in one place")
 - The shared `fcn_AVAR_` functions: AllanVarianceClassLibrary; the six copies in `Functions/` follow it (from D002).
@@ -53,7 +54,8 @@ Claude has run the tests only, not steps 1 to 3 on the full signals. The three s
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
 - AllanVarianceClassLibrary: home of the shared `fcn_AVAR_` functions; this repo holds copies of six and does not call the library itself (from D002 and the file list). A fix to one of them goes there as a request.
-- No code here calls DebugTools (from a search of `Functions/`).
+- Errata_MATLAB_Templates: source of the main demo's bootstrap block, `Installer/` and the three `fcn_BplusTree_demo...` functions; a fix to those goes there as a request.
+- No code here calls DebugTools, so `dependencies.json` is `[]` (from a search of `Functions/`).
 
 ## Glossary
 - AVAR: Allan variance. FAVAR: the fast, recursive way to compute it for intervals that are powers of 2 (from Functions/fcn_AVAR_favar.m:4-7).
@@ -65,4 +67,4 @@ Claude has run the tests only, not steps 1 to 3 on the full signals. The three s
 - Running `BplusTree.py` overwrites the tracked `bpTree_WNpRWAVAR.csv`, writes `AVAR_whiterandom.png` (not git-ignored) and opens a plot window; importing it does none of this since the main guard of 2026-12-24 (from the end of Functions/BplusTree.py).
 - `script_synthesizeNoise2TestBptree` overwrites the tracked `test_data.csv` when `flag_save` is true; it is false as committed (from its lines 20 and 36).
 - Both MATLAB scripts start with `clear all`, `close all` and `clc`: never in Sean's own MATLAB (from their lines 10-12).
-- The comparison skips the first row of each result file, the level with only two nodes (from Functions/script_compareBtreeWithFavar.m:47).
+- `readmatrix` in R2025b returns the header of `bpTree_*AVAR.csv` as a row of NaN; the saved plots were made when it did not. `script_compareBtreeWithFavar.m:47` drops the first row, so it now draws the two-node level that the saved plots leave out (W009). In new code: `'NumHeaderLines', 1`.

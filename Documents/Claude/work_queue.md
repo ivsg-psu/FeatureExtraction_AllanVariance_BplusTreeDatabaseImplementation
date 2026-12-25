@@ -1,5 +1,5 @@
 # Work queue: BPlusTreeImplementation   (updated 2026-12-25)
-Next IDs: Q004 · S001 · W007 · D004 · T001 · B003 · L001 · R001
+Next IDs: Q005 · S001 · W010 · D004 · T001 · B003 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -13,10 +13,43 @@ Next IDs: Q004 · S001 · W007 · D004 · T001 · B003 · L001 · R001
 - **BreakDataIntoLaps**: another IVSG repo, whose README was copied here.
 
 ## Priorities
-*As of: 2026-12-25 00:30*
+*As of: 2026-12-25 00:52*
 *One card per open W- or T-item, ranked in the user's order (#1 first). Status is Now, Waiting, Paused, Blocked or Someday; Next by is the user's first name, Claude, or a repo. Fields and rules: skill session-handoff, cards.md.*
 
-### #1 The copied AVAR functions match the library's
+### #1 Draft demos show what the tree does
+*Three short demos from saved data are in the menu of script_demo_BplusTree, marked "draft, not yet seen by Sean". They run clean when hidden; their pictures are in Documents/Documentation_BplusTree_NightReview_2026_12_25.md.*
+- **Status:** Now
+- **Goal:** G1
+- **What:** Sean watches the demos: how a tree gives the Allan variance; the tree against the ordinary Allan variance; three kinds of noise.
+- **Why:** Claude can check the numbers, but not whether the order, wording and pace suit a newcomer.
+- **How:** Run `script_demo_BplusTree` in MATLAB and press Enter in the menu for each demo.
+- **Then:** Claude makes the changes and takes the word "draft" out.
+- **Next by:** Sean
+- **Next:** Watch the three demos and say what to change.
+- **Sean's part:** Light: 5 minutes
+- **Duration:** Claude 10 min, Sean 5 min
+- **Can start:** now
+- **As of:** 2026-12-25 00:52
+- **ID:** W008
+
+### #2 The comparison plots are the same in every MATLAB release
+*Found on 2026-12-25: the saved plots leave out the tree's top level, which has only two nodes; running the script today in R2025b would draw it.*
+- **Status:** Waiting
+- **Goal:** G1
+- **What:** Make `script_compareBtreeWithFavar.m` treat the header line of `bpTree_*AVAR.csv` the same way in every release.
+- **Why:** The script drops the first row that `readmatrix` returns. That was the top level when the plots were saved, and is the header in R2025b.
+- **How:** Read with `'NumHeaderLines', 1`, then drop the first row or not, as Q004 decides.
+- **Then:** The plots are made once with W004.
+- **Next by:** Sean
+- **Next:** Answer Q004 (whether the plots show the top level).
+- **Sean's part:** Light: one answer
+- **Duration:** Claude 5 min, Sean 1 min
+- **Can start:** after Q004 is answered
+- **Waits on:** Q004
+- **As of:** 2026-12-25 00:52
+- **ID:** W009
+
+### #3 The copied AVAR functions match the library's
 *Six `fcn_AVAR_` functions are copied here, and the copies follow AllanVarianceClassLibrary (D002). The Kit reports that the faults are fixed there on a branch, not released yet. Not checked from here.*
 - **Status:** Blocked
 - **Goal:** G2
@@ -41,6 +74,14 @@ Next IDs: Q004 · S001 · W007 · D004 · T001 · B003 · L001 · R001
   - (A) Nobody else at present: it supports a thesis or paper, and is kept so that its results can be repeated.
   - (B) IVSG students or projects that use the tree on their own data.
   - (C) Someone else, in Sean's words.
+- **Q004** Should the comparison plots of `script_compareBtreeWithFavar.m` show the tree's top level, at 131072 samples? It has only two nodes, so its value rests on one difference. The saved plots leave it out; R2025b would draw it. Nothing is changed until Sean answers. (W009)
+  - (A) Leave it out in every MATLAB release: the plots stay as saved.
+  - (B) Show it: the plots get one more point, far from the curve.
+
+### Set aside for Sean
+*Steps of the unattended night of 2026-12-25 that need Sean.*
+- The merge of `claude/2026-12-25-after-merge`: one merge for the whole branch, when W004 is in it or Sean wants it sooner.
+- The fix of `script_compareBtreeWithFavar.m` (Q004, W009): it changes what the plots show.
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -56,8 +97,19 @@ Next IDs: Q004 · S001 · W007 · D004 · T001 · B003 · L001 · R001
 
 ## Item notes
 *Longer records of cards, by ID, when a card would grow too long.*
+- **W007, change list** (template v1.10; MUST and SHOULD as in skill matlab-ivsg-style):
+  1. `script_demo_BplusTree.m`, new, with the bootstrap block copied unchanged (MUST 6).
+  2. `Installer/fcn_DebugTools_autoInstallRepos.m`, new, unchanged copy (MUST 6).
+  3. `dependencies.json`, new: `[]` until AllanVarianceClassLibrary is released (W004).
+  4. `Functions/`: `fcn_BplusTree_demoPanels`, `_demoMenu`, `_demoIcon` with their test scripts, copied and renamed.
+  5. `DemoScripts/` and `Data/README_DATA.md`, new. The data files stay in `Functions/`, because the study scripts open them there by name.
+  6. `Images/README_IMAGES.md`, new; existing pictures keep their names.
+  7. `.gitignore`: the demo menu's memory file. README: the new folders, installation, demos.
+  8. Not changed: the two study scripts, `BplusTree.py`, and the six `fcn_AVAR_` copies, which have no test scripts here (their home is the library). No code zips, nothing over 20 MB found.
 
 ## Finished (newest first)
+- 2026-12-25 W007, the repo follows the IVSG template, release v1.10: main demo with the unchanged bootstrap block, installer, `dependencies.json`, `DemoScripts/`, `Data/`; the three copied demo functions pass their test scripts. Merge pending.
+- 2026-12-25 The saved signals, FAVAR curves and tree points checked against the scripts: all the same, apart from the top level (W009). The confidence bounds are left for W004.
 - 2026-12-25 W001, the README describes this repo: merged into main by Sean with the tests, the repairs and the kit files (pull request 1, commit e78ed7d).
 - 2026-12-25 W003, a test checks the tree's numbers: 15 tests in Functions/test_BplusTree.py, all passing with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2.
 - 2026-12-25 W002 and B001, `BplusTree.find` stopped with an AttributeError on every call. Cause: it read `values`, which a node does not have. Fix: it searches the leaf's keys; the key now comes first, as in `insert`. No callers. Guard: `test_find`, `test_find_in_a_larger_tree`.
