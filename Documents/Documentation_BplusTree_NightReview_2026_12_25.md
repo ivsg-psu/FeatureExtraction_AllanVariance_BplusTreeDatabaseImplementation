@@ -33,15 +33,28 @@ Checked on 2026-12-25 in MATLAB R2025b, reading only:
 | The tree's points in the same plots | the stored results `bpTree_*AVAR.csv` | the same, but without the top level (section 3) |
 | The stored results | the ordinary Allan variance of the same signal | within 1.0% for white noise plus random walk, where there are at least 50 blocks; far apart at 7 and 2 blocks |
 
-Not checked: the 95% confidence bounds in the plots. They use library functions that are about to be replaced (W004), and will be checked once, after that.
+Then the library was installed (AVAR_2026_12_25) in place of the four old copies, and both MATLAB study scripts were run once, hidden:
+
+| Run | Result |
+|---|---|
+| The library's functions against the old copies, on the three stored signals | the same to the last digit; only the flicker-noise value at an interval of 1, which nothing here uses, is corrected |
+| `script_compareBtreeWithFavar` against the saved plots: FAVAR curve and both 95% bounds | the same to 1e-14 |
+| The tree's points in those plots | the same, plus the top level (section 3) |
+| `script_synthesizeNoise2TestBptree` against `test_data.csv` | the same to 1e-14 |
+
+Not run on the full signals: `python BplusTree.py` itself. Its calculation is covered by `test_BplusTree.py`.
 
 ## 3. The top level of the tree in the comparison plots (Q004, W009)
 
 The top level has two nodes, so its Allan variance rests on a single difference. The saved plots leave it out. `script_compareBtreeWithFavar.m` drops the first row that `readmatrix` returns. When the plots were saved, that row was the top level; in R2025b it is the header line, so running the script today draws one point more, at 131072 samples. Nothing was changed.
+
+![The comparison plot for white noise plus random walk as R2025b draws it: the tree's curve drops at its last point](../Images/NightReview_2026_12_25_comparisonR2025b.png)
+
+*As drawn by a hidden run in R2025b. The tree's last point, at the right, is the top level. The legend also shows its superscript command as text; whether it does so in a normal window was not checked.*
 
 - **(A)** Leave the point out in every MATLAB release: read with `'NumHeaderLines', 1` and keep dropping the first row. The plots stay as saved.
 - **(B)** Show the point: read with `'NumHeaderLines', 1` and drop nothing.
 
 ## Change log
 
-- 2026-12-25, Claude: first version.
+- 2026-12-25, Claude: first version; later the same night, the library in place of the copies, and the first run of both study scripts (section 2).

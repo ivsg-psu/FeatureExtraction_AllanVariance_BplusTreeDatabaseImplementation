@@ -57,11 +57,13 @@ When a leaf gets a fourth time, it splits in two. When a node higher up gets too
    git clone https://github.com/ivsg-psu/FeatureExtraction_AllanVariance_BplusTreeDatabaseImplementation
    ```
 
-2. For the demos: MATLAB. The code is tested on R2025b and needs at least R2021a. In MATLAB, run `script_demo_BplusTree.m` from the root of the repo. It sets the MATLAB path and opens a menu of demos; it installs nothing.
+2. For the demos: MATLAB. The code is tested on R2025b and needs at least R2021a. In MATLAB, run `script_demo_BplusTree.m` from the root of the repo. It installs the libraries this repo needs, sets the MATLAB path and opens a menu of demos. The first run needs an internet connection.
 3. To compute the tree yourself: Python 3 with the packages `pandas` and `matplotlib`.
 4. To repeat the test signals and the comparison: also MATLAB's Statistics and Machine Learning Toolbox.
 
-No other IVSG repo is needed: `dependencies.json`, the list of libraries the demo script would install into a `Utilities/` folder, is empty. The MATLAB functions used here are copies of functions whose home is the AllanVarianceClassLibrary repo; corrections to them are made there.
+### Dependencies
+
+The MATLAB scripts use one IVSG library, [AllanVarianceClassLibrary](https://github.com/ivsg-psu/FeatureExtraction_AllanVariance_AllanVarianceClassLibrary), listed in `dependencies.json`. The demo script downloads its latest release, and [DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools), which it needs, into a `Utilities/` folder. The Python code needs no IVSG library.
 
 ## Repo Structure
 
@@ -71,7 +73,9 @@ No other IVSG repo is needed: `dependencies.json`, the list of libraries the dem
 - `Images/`: the figures, as `.svg` and `.eps`, and the MATLAB plots as `.fig` and `.eps`.
 - `Documents/`: an explanation of each demo, and notes on the work in this repo.
 - `Data/`: a description of the data files, which are in `Functions/`.
-- `Installer/`: the standard IVSG installer, for when `dependencies.json` lists libraries.
+- `Installer/`: the standard IVSG installer, which the demo script uses.
+- `Utilities/`: the installed libraries. Made by the first run of the demo script; not part of the repo.
+- `Archive/`: old copies of library functions, no longer used and not on the path.
 
 In the file names, WN stands for white noise, RW for random walk, and WNpRW for white noise plus random walk.
 
@@ -93,11 +97,19 @@ In the file names, WN stands for white noise, RW for random walk, and WNpRW for 
 
 ### MATLAB functions
 
+In this repo:
+
+- `fcn_AVAR_generateWhiteNoise`, `fcn_AVAR_generateRandomWalk`: the noise generators.
+
+From AllanVarianceClassLibrary:
+
 - `fcn_AVAR_favar`: the FAVAR algorithm, a fast way to compute the AVAR for correlation intervals that are powers of 2.
 - `fcn_AVAR_avarEmpiricalConfidenceCurves`: the FAVAR estimate with its confidence bounds.
 - `fcn_AVAR_empiricalDOFofAVARofNoise`: the degrees of freedom behind those bounds, by noise type.
-- `fcn_AVAR_generateWhiteNoise`, `fcn_AVAR_generateRandomWalk`: the noise generators.
 - `fcn_AVAR_checkInputsToFunctions`: the input checks that the other functions share.
+
+From the IVSG template:
+
 - `fcn_BplusTree_demoMenu`, `fcn_BplusTree_demoPanels`, `fcn_BplusTree_demoIcon`: the demo menu, the demo player and its button icons, copied from the IVSG template. Each has a test script, `script_test_fcn_BplusTree_...`.
 
 ## Usage
@@ -131,7 +143,7 @@ The samples may arrive in any order. For repeated times, see [Known Limits](#kno
 
 ### Repeat the comparison
 
-Run every step from the `Functions` folder, because the files are opened by name only.
+Run `script_demo_BplusTree` once first in MATLAB, so that the library is on the path. Then run every step from the `Functions` folder, because the files are opened by name only.
 
 1. **Test signals.** `test_data.csv` is already in the repo: 262145 samples at 50 Hz. To make it again, set `flag_save = true` in `script_synthesizeNoise2TestBptree.m` and run that script in MATLAB. This overwrites the file.
 2. **The tree's estimate.** Run
@@ -141,7 +153,7 @@ Run every step from the `Functions` folder, because the files are opened by name
    ```
 
    It reads the white noise plus random walk signal, **overwrites** `bpTree_WNpRWAVAR.csv`, saves a plot as `AVAR_whiterandom.png` and shows it. The white noise and the random walk have their own blocks of code near the end of the file, commented out. Use one block at a time: all three fill the same tree.
-3. **The comparison.** Run `script_compareBtreeWithFavar` in MATLAB. It clears the workspace and closes all figures first, then draws the comparison for each of the three signals. In R2025b it shows one more point of the tree than the saved plots in `Images/`, at 131072 samples; see [Known Limits](#known-limits).
+3. **The comparison.** Run `script_compareBtreeWithFavar` in MATLAB. It clears the workspace and closes all figures first, then draws the comparison for each of the three signals, in less than a minute. In R2025b it shows one more point of the tree than the saved plots in `Images/`, at 131072 samples; see [Known Limits](#known-limits).
 
 ## Expected Results
 
@@ -170,7 +182,7 @@ python -m unittest -v test_BplusTree
 
 The tests compare the tree's shape with the figures above, the AVAR of short signals with values worked out by hand, and the AVAR of the three test signals with the stored results. They write nothing in the repo and open no window. The run takes about a minute.
 
-All 15 tests passed on 2026-12-25 with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2. In MATLAB, `script_test_fcn_BplusTree_demoPanels`, `_demoMenu` and `_demoIcon` test the demo functions. The `fcn_AVAR_` functions have no tests in this repo.
+All 15 tests passed on 2026-12-25 with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2. In MATLAB, `script_test_fcn_BplusTree_demoPanels`, `_demoMenu` and `_demoIcon` test the demo functions. The two noise generators have no tests in this repo.
 
 ## Known Limits
 

@@ -16,7 +16,7 @@
 % databases use, already groups a signal's samples into blocks from which
 % the Allan variance follows. The tree itself is in Python
 % (Functions/BplusTree.py); its stored results are read here. This script
-% sets the MATLAB path and opens a menu of short demos, which need no
+% installs the libraries, sets the MATLAB path and opens a menu of short demos, which need no
 % Python. README.md explains how to repeat the full comparison.
 
 % REVISION HISTORY:
@@ -24,12 +24,13 @@
 % 2026_12_25 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of the script, from the IVSG template release v1.10
 % - Three demos, in draft form
+% - AllanVarianceClassLibrary is listed in dependencies.json; the old copies
+%   % of its functions moved from Functions to Archive (W004)
 
 % TO-DO:
 %
 % 2026_12_25 by Sean Brennan, sbrennan@psu.edu
-% - List AllanVarianceClassLibrary in dependencies.json once it is
-%   % released, and stop using the copies of its functions (W004)
+% - (fill in items here)
 
 
 %% Make sure we are running out of root directory
@@ -71,7 +72,7 @@ repoSettings.FlagClassRepo = false;
 
 
 %% Settings for installed libraries (EDIT HERE)
-% (none: this repo installs no libraries)
+% (none: the installed libraries need no settings from this repo)
 
 
 %% START OF STANDARD INSTALLER CODE %%%%%%%%%

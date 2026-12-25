@@ -27,41 +27,42 @@ State: research code by Rinith Pakala and Satya Prasad (from the file headers). 
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-Claude has run the tests only, not steps 1 to 3 on the full signals. The three steps need `Functions/` as the current folder, since files are named without a path. The order:
+Steps 1 and 3 were run on 2026-12-25 and match the saved files; step 2 only through its tests. Run `script_demo_BplusTree` first (it puts the library on the path). The three steps need `Functions/` as the current folder, since files are named without a path. The order:
 1. Test signals: `script_synthesizeNoise2TestBptree` in MATLAB; it writes `test_data.csv` only with `flag_save = true` (from Functions/script_synthesizeNoise2TestBptree.m:20,31-37).
 2. Tree estimate: `python BplusTree.py`; needs pandas and matplotlib. As committed it does only the white noise + random walk column; the other two columns are commented-out blocks, to be used one at a time since all fill the same tree (from the end of Functions/BplusTree.py).
 3. Comparison, 4 figures: `script_compareBtreeWithFavar` in MATLAB (from Functions/script_compareBtreeWithFavar.m).
-- Tests of the tree, from the repo's root: `py -3.12 -m unittest discover -v -s Functions`; about a minute, no window, nothing written in the repo (from Functions/test_BplusTree.py). On Sean's computer it is always `py -3.12`: plain `python` does not work, and the default Python there lacks the packages. The MATLAB functions have no tests here.
-- Demo script: `script_demo_BplusTree` in MATLAB, from the repo's root; sets the path and opens a menu of three draft demos. Tests of its functions: `script_test_fcn_BplusTree_demoPanels` (about 2 min), `_demoMenu`, `_demoIcon`.
+- Tests of the tree, from the repo's root: `py -3.12 -m unittest discover -v -s Functions`; about a minute, no window, nothing written in the repo (from Functions/test_BplusTree.py). On Sean's computer it is always `py -3.12`: plain `python` does not work, and the default Python there lacks the packages. The two noise generators have no tests here.
+- Demo script: `script_demo_BplusTree` in MATLAB, from the repo's root; installs the libraries, sets the path and opens a menu of three draft demos. Tests of its functions: `script_test_fcn_BplusTree_demoPanels` (about 2 min), `_demoMenu`, `_demoIcon`.
 
 ## Layout (only what differs from the profile's standard)
 - `Functions/`: the Python tree, the MATLAB functions and scripts, and also the data: `test_data.csv` and the results `bpTree_*AVAR.csv` (from the file list).
 - `Images/`: figures as .eps, .svg and .fig; no script saves them, so probably saved by hand (from a search of `Functions/`).
 - `Data/` holds only its README, which describes the data files in `Functions/`.
+- `Archive/`: four old copies of library functions, off the path; never add it.
 - Short name in function names and flags: `BplusTree` (`fcn_BplusTree_...`, `MATLABFLAG_BPLUSTREE_...`), from the main demo's settings.
 
 ## Single sources ("one list in one place")
-- The shared `fcn_AVAR_` functions: AllanVarianceClassLibrary; the six copies in `Functions/` follow it (from D002).
-- Input types and their error messages: `Functions/fcn_AVAR_checkInputsToFunctions.m`, itself one of those copies (from its lines 17-59).
+- The shared `fcn_AVAR_` functions: AllanVarianceClassLibrary (D002), installed in `Utilities/`. Only `fcn_AVAR_generateWhiteNoise` and `fcn_AVAR_generateRandomWalk` live here.
+- Input types and their error messages: the library's `fcn_AVAR_checkInputsToFunctions.m`.
 - Not single: the noise settings (0.0004, 0.02, 50 Hz, 2^18+1 samples) are typed in both scripts; change both together (from Functions/script_synthesizeNoise2TestBptree.m:16-19 and Functions/script_compareBtreeWithFavar.m:22-25).   <!-- Other files point to the list instead of copying it (example: "what never goes to the student repo: README.md, 'What stays in this repo'"). -->
 
 ## Conventions for this repo
 - Units: time in s, sampling frequency in Hz, noise density in unit^2 s, random walk coefficient in unit/sqrt(s), AVAR in unit^2; "unit" is the signal's own (from Functions/script_compareBtreeWithFavar.m:22-24,53). No axes or coordinates.
 - Correlation intervals are counted in samples, not seconds (from Functions/script_compareBtreeWithFavar.m:54).
-- FAVAR data length is 2^p+1, and intervals are powers of 2 in a row (from Functions/fcn_AVAR_favar.m:13-15).
+- FAVAR data length is 2^p+1, and intervals are powers of 2 in a row (from the header of the library's fcn_AVAR_favar.m).
 - Two languages: Python builds the tree, MATLAB does the rest; they exchange CSV files. The MATLAB part needs the Statistics and Machine Learning Toolbox (`normrnd`, `icdf`).
 
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
-- AllanVarianceClassLibrary: home of the shared `fcn_AVAR_` functions; this repo holds copies of six and does not call the library itself (from D002 and the file list). A fix to one of them goes there as a request.
+- AllanVarianceClassLibrary: home of the shared `fcn_AVAR_` functions, the one entry in `dependencies.json`. The study scripts and the two noise generators call it. A fix goes there as a request.
 - Errata_MATLAB_Templates: source of the main demo's bootstrap block, `Installer/` and the three `fcn_BplusTree_demo...` functions; a fix to those goes there as a request.
-- No code here calls DebugTools, so `dependencies.json` is `[]` (from a search of `Functions/`).
+- DebugTools: not called here (from a search of `Functions/`), but the library needs it; the installer always adds it.
 
 ## Glossary
-- AVAR: Allan variance. FAVAR: the fast, recursive way to compute it for intervals that are powers of 2 (from Functions/fcn_AVAR_favar.m:4-7).
+- AVAR: Allan variance. FAVAR: the fast, recursive way to compute it for intervals that are powers of 2 (from the header of the library's fcn_AVAR_favar.m).
 - B+ tree: a sorted tree whose data sits only in the bottom (leaf) nodes; "order" is the most children a node may have, 4 here (from Functions/BplusTree.py:293-295).
 - WN, RW, WNpRW: white noise, random walk, white noise plus random walk (from Functions/script_compareBtreeWithFavar.m:16-18).
-- DOF: degrees of freedom, used for the confidence bounds (from Functions/fcn_AVAR_empiricalDOFofAVARofNoise.m:5).
+- DOF: degrees of freedom, used for the confidence bounds (from the header of the library's fcn_AVAR_empiricalDOFofAVARofNoise.m).
 
 ## Gotchas
 - Running `BplusTree.py` overwrites the tracked `bpTree_WNpRWAVAR.csv`, writes `AVAR_whiterandom.png` (not git-ignored) and opens a plot window; importing it does none of this since the main guard of 2026-12-24 (from the end of Functions/BplusTree.py).
