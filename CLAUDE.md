@@ -18,7 +18,7 @@
 ## Purpose
 Estimates Allan variance (AVAR) from data stored in a B+ tree: each level of the tree groups the samples into nodes, and the differences between neighboring node means give the AVAR at that level's average node size (from Functions/BplusTree.py:247-286). MATLAB scripts make the noise test signals and compare the tree's estimate with the FAVAR algorithm and its confidence bounds (from Functions/script_compareBtreeWithFavar.m:3). Who uses it: waiting on Sean.
 
-State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten on 2026-12-24 and waits for Sean's review (W001). Tests exist for the Python tree only; all pass (2026-12-25). No demo, no installer (from the file list).
+State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten for this repo and merged on 2026-12-25 (W001). Tests exist for the Python tree only; all pass (2026-12-25). No demo, no installer (from the file list).
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
