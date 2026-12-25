@@ -1,404 +1,171 @@
+# FeatureExtraction_AllanVariance_BplusTreeDatabaseImplementation
 
-# FeatureExtraction_DataClean_BreakDataIntoLaps
+This code estimates the Allan variance of a signal from the way the signal is stored in a B+ tree, the kind of sorted tree that databases use to index their data. Each level of the tree already groups the samples into blocks of similar size, and the Allan variance compares the means of neighboring blocks. So one tree gives one estimate per level, from short blocks at the bottom to long blocks near the top.
 
-<!--
-The following template is based on:
-Best-README-Template
-Search for this, and you will find!
->
-<!-- PROJECT LOGO -->
-<br />
-<p align="center">
-  <!-- <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation">
-    <img src="images/logo.png" alt="Logo" width="80" height="80">
-  </a> -->
+![A small B+ tree beside an Allan variance curve; each level of the tree points to one height on the curve](Images/BplusTreeVSfavar.svg)
 
-  <h2 align="center"> FeatureExtraction_DataClean_BreakDataIntoLaps
-  </h2>
+*Each level of the tree corresponds to one correlation interval on the Allan variance curve.*
 
-  <pre align="center">
-    <img src=".\Images\RaceTrack.jpg" alt="main laps picture" width="960" height="540">
-    <!--figcaption>Fig.1 - The typical progression of map generation.</figcaption -->
-    <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
+## Table of Contents
 
-  <p align="center">
-    The purpose of this code is to break data into "laps", e.g. segments of data that are defined by a clear start condition and end condition. The code finds when a given path meets the "start" condition, then meets the "end" condition, and returns every portion of the path that is inside both conditions. Advanced features of the code include the ability to return the row indices defining each lap's data, as well as the path portions prior and after the lap area in case the "run in" or "run out" areas are needed.
-    <br />
-    <!-- a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/tree/main/Documents">View Demo</a>
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/issues">Report Bug</a>
-    <a href="https://github.com/ivsg-psu/FeatureExtraction_Association_PointToPointAssociation/issues">Request Feature</a -->
-  </p>
-</p>
+1. [About the Project](#about-the-project)
+2. [Getting Started](#getting-started)
+3. [Repo Structure](#repo-structure)
+4. [Functions](#functions)
+5. [Usage](#usage)
+6. [Expected Results](#expected-results)
+7. [Tests](#tests)
+8. [Known Limits](#known-limits)
+9. [License](#license)
+10. [Contact](#contact)
 
-***
+## About the Project
 
-<!-- TABLE OF CONTENTS -->
-<details open="open">
-  <summary><h2 style="display: inline-block">Table of Contents</h2></summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About the Project</a>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#installation">Installation</a></li>
-      </ul>
-    </li>
-    <li><a href="structure">Repo Structure</a>
-      <ul>
-        <li><a href="#directories">Top-Level Directories</li>
-        <li><a href="#dependencies">Dependencies</li>
-      </ul>
-    </li>
-    <li><a href="#functions">Functions</li>
-      <ul>
-        <li><a href="#basic-support-functions">Basic Support Functions</li>
-        <ul>
-          <li><a href="#fcn_laps_plotlapsxy">fcn_Laps_plotLapsXY - Plotting utility for lap outputs</li>
-          <li><a href="#fcn_laps_fillsamplelaps">fcn_Laps_fillSampleLaps - Creates test datasets</li>
-          <li><a href="#fcn_laps_plotzonedefinition">fcn_Laps_plotZoneDefinition - Plots zone definitions</li>
-          <li><a href="#fcn_laps_fillsamplelaps">fcn_Laps_fillSampleLaps - Creates test datasets</li>
-        </ul>
-        <li><a href="#core-functions">Core Functions</li>
-        <ul>
-          <li><a href="#fcn_laps_breakdataintolaps">fcn_Laps_breakDataIntoLaps - Core function of the repo, breaks data into laps</li>
-          <li><a href="#fcn_laps_checkzonetype">fcn_Laps_checkZoneType - Checks inputs to determine if zone is a point or line segment type</li>
-          <li><a href="#fcn_laps_breakdataintolapindices">fcn_Laps_breakDataIntoLapIndices - A more advanced version of fcn_Laps_breakDataIntoLaps, where the outputs are the indices that apply to each lap.</li>
-          <li><a href="#fcn_laps_findsegmentzonestartstop">fcn_Laps_findSegmentZoneStartStop - Supporting function that finds the portions of a path that meet a segment zone criteria</li>
-          <li><a href="#fcn_laps_findpointzonestartstopandminimum">fcn_Laps_findPointZoneStartStopAndMinimum - Supporting function that finds the portions of a path that meet a point zone criteria</li>
-        </ul>
-      </ul>
-    <li><a href="#usage">Usage</a></li>
-     <ul>
-     <li><a href="#general-usage">General Usage</li>
-     <li><a href="#examples">Examples</li>
-     <li><a href="#definition-of-endpoints">Definition of Endpoints</li>
-     </ul>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-  </ol>
-</details>
+### Allan variance in one paragraph
 
-***
+The Allan variance (AVAR) shows how much the average of a signal changes from one block of samples to the next, for blocks of different lengths. The block length is called the correlation interval. White noise averages out, so its AVAR falls as the blocks get longer. A random walk drifts, so its AVAR rises. When a signal holds both, the lowest point of the curve marks the block length at which averaging works best.
 
-<!-- ABOUT THE PROJECT -->
-## About The Project
+### How the tree gives the Allan variance
 
-<!--[![Product Name Screen Shot][product-screenshot]](https://example.com)-->
+The samples are inserted into the tree with their time as the key. All samples sit in the bottom nodes, called leaves, and every node higher up covers the samples of the leaves below it. The tree here has order 4: a node has at most 4 children, and a leaf holds at most 3 times.
 
-The most common location of our testing is the Larson Test Track, and we regularly use “laps around the track” as replicates, hence the name of the library. And when not on the test track and on public roads, data often needs to be segmented from one keypoint to another. For example, it is a common task to seek a subset of path data that resides only from one intersection to the next. While one could segment this data during data collection by simply stopping the vehicle recordings at each segment, it is impractical and dangerous to stop data collection at each and every possible intersection or feature point. Rather, vehicle or robot data is often collected by repeated driving of an area over/over without stopping. So, the final data set may contain many replicates of the area of interest.
+![A B+ tree of 17 samples, with the mean and the weight of two leaves and of the node above them](Images/AVAR_BplusTree.svg)
 
-This "Laps" code assists in breaking recorded path data into paths by defining specific start and end locations, for example from intersection "A" to stop sign "B". Specifically, the purpose of this code is to break data into "laps", e.g. segments of data that are defined by a clear start condition and end condition. The code finds when a given path meets the "start" condition, then meets the "end" condition, and returns every portion of the path that is inside both conditions. There are many advanced features as well including the ability to define excursion points, the number of points that must be within a condition for it to activate, and the ability to extract the portions of the paths before and after each lap, in addition to the data for each lap.
+*A tree of 17 samples. The weight w of a node is the number of samples below it, and its mean is the weighted mean of its children.*
 
-* Inputs:
-  * either a "traversals" type, as explained in the Path library, or a path of XY points in N x 2 format
-  * the start, end, and optional excursions can be entered as either a line segment or a point and radius.  
-* Outputs
-  * Separate arrays of XY points, or of indices for the lap, with one array for each lap
-  * The function also can return the points that were not used for laps, e.g. the points before the first start and after the last end
+For each level below the root, the code takes the mean and the weight of every node and computes
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
+```
+AVAR = sum( w(i) * w(i+1) * (mean(i) - mean(i+1))^2 ) / ( 2 * sum( w(i) * w(i+1) ) )
+```
 
-***
+over all pairs of neighboring nodes. The weights are needed because the nodes of one level do not all hold the same number of samples. The correlation interval reported for the level is the mean node size, rounded.
 
-<!-- GETTING STARTED -->
+### How the tree grows
+
+When a leaf gets a fourth time, it splits in two. When a node higher up gets too many children, it splits as well, and the tree can gain a level.
+
+| After 9 samples | After 10 samples |
+|---|---|
+| ![A tree of two levels: a root above four leaves](Images/BplusTree_insert1.svg) | ![A tree of three levels: a root, two middle nodes and five leaves](Images/BplusTree_insert2.svg) |
+
 ## Getting Started
 
-To get a local copy up and running follow these simple steps.
-
-### Installation
-
-1. Make sure to run MATLAB 2020b or higher. Why? The "digitspattern" command used in the DebugTools utilities was released late 2020 and this is used heavily in the Debug routines. If debugging is shut off, then earlier MATLAB versions will likely work, and this has been tested back to 2018 releases.
-
-2. Clone the repo
+1. Clone the repo:
 
    ```sh
-   git clone https://github.com/ivsg-psu/FeatureExtraction_DataClean_BreakDataIntoLaps
+   git clone https://github.com/ivsg-psu/FeatureExtraction_AllanVariance_BplusTreeDatabaseImplementation
    ```
 
-3. Run the main code in the root of the folder (script_demo_Laps.m), this will download the required utilities for this code, unzip the zip files into a Utilities folder (.\Utilities), and update the MATLAB path to include the Utility locations. This install process will only occur the first time. Note: to force the install to occur again, delete the Utilities directory and clear all global variables in MATLAB (type: "clear global *").
-4. Confirm it works! Run script_demo_Laps. If the code works, the script should run without errors. This script produces numerous example images such as those in this README file.
+2. For the tree: Python 3 with the packages `pandas` and `matplotlib`.
+3. For the test signals and the comparison: MATLAB R2019a or newer, with the Statistics and Machine Learning Toolbox.
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
+No other IVSG repo is needed. The MATLAB functions used here are copies of functions whose home is the AllanVarianceClassLibrary repo; corrections to them are made there.
 
-***
+## Repo Structure
 
-<!-- STRUCTURE OF THE REPO -->
-### Directories
+- `Functions/`: all code, the test signals (`test_data.csv`) and the results of the tree (`bpTree_WNAVAR.csv`, `bpTree_RWAVAR.csv`, `bpTree_WNpRWAVAR.csv`).
+- `Images/`: the figures, as `.svg` and `.eps`, and the MATLAB plots as `.fig` and `.eps`.
+- `Documents/`: notes on the work in this repo.
 
-The following are the top level directories within the repository:
-<ul>
- <li>/Documents folder: Descriptions of the functionality and usage of the various MATLAB functions and scripts in the repository.</li>
- <li>/Functions folder: The majority of the code for the point and patch association functionalities are implemented in this directory. All functions as well as test scripts are provided.</li>
- <li>/Utilities folder: Dependencies that are utilized but not implemented in this repository are placed in the Utilities directory. These can be single files but are most often folders containing other cloned repositories.</li>
-</ul>
+In the file names, WN stands for white noise, RW for random walk, and WNpRW for white noise plus random walk.
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-### Dependencies
-
-* [Errata_Tutorials_DebugTools](https://github.com/ivsg-psu/Errata_Tutorials_DebugTools) - The DebugTools repo is used for the initial automated folder setup, and for input checking and general debugging calls within subfunctions. The repo can be found at: <https://github.com/ivsg-psu/Errata_Tutorials_DebugTools>
-
-* [PathPlanning_PathTools_PathClassLibrary](https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary) - the PathClassLibrary contains tools used to find intersections of the data with particular line segments, which is used to find start/end/excursion locations in the functions. The repo can be found at: <https://github.com/ivsg-psu/PathPlanning_PathTools_PathClassLibrary>
-
-    Each should be installed in a folder called "Utilities" under the root folder, namely ./Utilities/DebugTools/ , ./Utilities/PathClassLibrary/ . If you wish to put these codes in different directories, the main call stack in script_demo_Laps can be easily modified with strings specifying the different location, but the user will have to make these edits directly.
-
-    For ease of getting started, the zip files of the directories used - without the .git repo information, to keep them small - are included in this repo.
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-<!-- FUNCTION DEFINITIONS -->
 ## Functions
 
-### Basic Support Functions
+### Python: `BplusTree.py`
 
-#### fcn_Laps_plotLapsXY
+- `BplusTree`: the tree. `insert(key, value)` adds one sample, with its time as the key.
+- `treeDepth`: the number of levels, the root included.
+- `leafDataAtNodeLevel`: the samples below each node of one level.
+- `AVAR_calculation_at_level`: the AVAR and the correlation interval of one level.
+- `AVAR_calculation_All_Levels`: the same for every level below the root, longest interval first.
+- `printBTree`, `printBTreeChild`: print the times, or the samples, of all leaves.
 
-The function fcn_Laps_plotLapsXY plots the laps. For example, the function was used to make the plot below of the last Sample laps.
-<pre align="center">
-  <img src=".\Images\fcn_Laps_plotLapsXY.png" alt="fcn_Laps_plotLapsXY picture" width="400" height="300">
-  <figcaption>Fig.1 - The function fcn_Laps_plotLapsXY plots the lap outputs.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
+### MATLAB scripts
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
+- `script_synthesizeNoise2TestBptree`: makes the three test signals and plots them.
+- `script_compareBtreeWithFavar`: plots the AVAR from the tree against the FAVAR estimate and its 95% confidence bounds.
 
-***
+### MATLAB functions
 
-#### fcn_Laps_fillSampleLaps
+- `fcn_AVAR_favar`: the FAVAR algorithm, a fast way to compute the AVAR for correlation intervals that are powers of 2.
+- `fcn_AVAR_avarEmpiricalConfidenceCurves`: the FAVAR estimate with its confidence bounds.
+- `fcn_AVAR_empiricalDOFofAVARofNoise`: the degrees of freedom behind those bounds, by noise type.
+- `fcn_AVAR_generateWhiteNoise`, `fcn_AVAR_generateRandomWalk`: the noise generators.
+- `fcn_AVAR_checkInputsToFunctions`: the input checks that the other functions share.
 
-The function fcn_Laps_fillSampleLaps creates dummy data to test lap functions. The test laps are in general difficult situations, including scenarios where laps loop back onto themself and/or with separate looping structures. These challenges show that the library can work on varying and complicated data sets. NOTE: within this function, commented out typically, there is code to allow users to draw their own lap test cases.
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_fillSampleLaps.png" alt="fcn_Laps_fillSampleLaps picture" width="400" height="300">
-  <figcaption>Fig.2 - The function fcn_Laps_fillSampleLaps creates test data sets for exercising lap functions.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_plotZoneDefinition
-
-The function fcn_Laps_plotZoneDefinition plots any type of zone, allowing user-defined colors. For example, the figure below shows a radial zone for the start, and a line segment for the end. For the line segment, an arrow is given that indicates which direction the segment must be crossed in order for the condition to be counted.
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_plotZoneDefinition.png" alt="fcn_Laps_plotZoneDefinition picture" width="400" height="300">
-  <figcaption>Fig.3 - The function fcn_Laps_plotZoneDefinition plots the zone definitions.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_plotSegmentZoneDefinition
-
-The function fcn_Laps_plotSegmentZoneDefinition plots a segment zone, allowing user-defined colors. This function is mostly used to support fcn_Laps_plotZoneDefinition.m.
-
-<!--pre align="center">
-  <img src=".\Images\fcn_Laps_plotZoneDefinition.png" alt="fcn_Laps_plotZoneDefinition picture" width="400" height="300">
-  <figcaption>Fig.3 - The function fcn_Laps_plotZoneDefinition plots the zone definitions.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font>
-</pre -->
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-### Core Functions
-
-#### fcn_Laps_breakDataIntoLaps
-
-The function fcn_Laps_breakDataIntoLaps is the core function for this repo that breaks data into laps. Note: the example shown below uses radial zone definitions, and the results illustrate how a lap, when it is within a start zone, starts at the FIRST point within a start zone. Similarly, each lap ends at the LAST point before exiting the end zone definition. The input data is a traversal type for this particular function.
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_breakDataIntoLaps.png" alt="fcn_Laps_breakDataIntoLaps picture" width="400" height="300">
-  <figcaption>Fig.4 - The function fcn_Laps_breakDataIntoLaps is the core function in the repo, and breaks data into laps.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_checkZoneType
-
-The function fcn_Laps_checkZoneType supports fcn_Laps_breakDataIntoLaps by checking if the zone definition inputs are either a point or line segment zone specification.
-
-<!--pre align="center">
-  <img src=".\Images\fcn_Laps_breakDataIntoLaps.png" alt="fcn_Laps_breakDataIntoLaps picture" width="400" height="300">
-  <figcaption>Fig.5 - The function fcn_Laps_checkZoneType checks inputs to determine if zones are point or line segment type.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font>
-</pre-->
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_breakDataIntoLapIndices
-
-The function fcn_Laps_breakDataIntoLapIndices is a more advanced version of fcn_Laps_breakDataIntoLaps, where the outputs are the indices that apply to each lap. The input type is also easier to use, a "path" type which is just an array of [X Y]. The example here shows the use of a segment type zone for the start zone, a point-radius type zone for the end zone. The results of this function are the row indices of the data. The plot below illustrates that the function returns 3 laps in this example, and as well returns the pre-lap and post-lap data. One can observe that it is common that the prelap data for one lap (Lap 2) consists of the post-lap data for the prior lap (Lap 1).
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_breakDataIntoLapIndices.png" alt="fcn_Laps_breakDataIntoLapIndices picture" width="600" height="300">
-  <figcaption>Fig.5 - The function fcn_Laps_breakDataIntoLapIndices is a more advanced version of fcn_Laps_breakDataIntoLaps, where the outputs are the indices that apply to each lap.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_findSegmentZoneStartStop
-
-The function fcn_Laps_findSegmentZoneStartStop is a supporting function that finds the portions of a path that meet a segment zone criteria, returning the starting/ending indices for every crossing of a segment zone. The crossing must cross in the correct direction, and a segment is considered crossed if either the start or end of segment lie on the segment line. This is illustrated in the challenging example shown below, where the input path (thin blue) starts at the top, and then zig-zags repeatedly over a segment definition (green). For each time the blue line crosses the line segment, that portion of the path is saved as a separate possible crossing and thus, for this example, there are 5 possible crossings.
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_findSegmentZoneStartStop.png" alt="fcn_Laps_findSegmentZoneStartStop picture" width="400" height="300">
-  <figcaption>Fig.5 - The function fcn_Laps_findSegmentZoneStartStop is a supporting function that finds the portions of a path that meet a segment zone criteria, returning the starting/ending indices for every crossing of a segment zone.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-#### fcn_Laps_findPointZoneStartStopAndMinimum
-
-The function fcn_Laps_findPointZoneStartStopAndMinimum is a supporting function that finds the portions of a path that meet a point zone criteria, returning the starting/ending indices for every crossing of a point zone. Note that a minimum number of points must be within the zone for it to be considered activated, which is useful for real-world data (such as GPS recordings) where noise may randomly push one point of a path randomly into a zone, and then jump out. This number of points threshold can be user-defined. In the example below, the threshold is 4 points and one can see that, for a path that crosses over the zone three times, that two of the crossings are found to meet the 4-point criteria.
-
-<pre align="center">
-  <img src=".\Images\fcn_Laps_findPointZoneStartStopAndMinimum.png" alt="fcn_Laps_findPointZoneStartStopAndMinimum picture" width="400" height="300">
-  <figcaption>Fig.6 - The function fcn_Laps_findPointZoneStartStopAndMinimum is a supporting function that finds the portions of a path that meet a point zone criteria, returning the starting/ending indices for every crossing of a point zone.</figcaption>
-  <!--font size="-2">Photo by <a href="https://unsplash.com/ko/@samuelchenard?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Samuel Chenard</a> on <a href="https://unsplash.com/photos/Bdc8uzY9EPw?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a></font -->
-</pre>
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-<!-- USAGE EXAMPLES -->
 ## Usage
-<!-- Use this space to show useful examples of how a project can be used.
-Additional screenshots, code examples and demos work well in this space. You may
-also link to more resources. -->
 
-### General Usage
+### Use the tree on your own data
 
-Each of the functions has an associated test script, using the convention
+```python
+from BplusTree import BplusTree, AVAR_calculation_All_Levels
 
-```sh
-script_test_fcn_fcnname
+tree = BplusTree(4)
+for time, value in samples:         # samples: your own pairs of time and value
+    tree.insert(time, value)
+avar, intervals = AVAR_calculation_All_Levels(tree.root)
 ```
 
-where fcnname is the function name as listed above.
+The times must all be different (see [Known Limits](#known-limits)).
 
-As well, each of the functions includes a well-documented header that explains inputs and outputs. These are supported by MATLAB's help style so that one can type:
+### Repeat the comparison
+
+Run every step from the `Functions` folder, because the files are opened by name only.
+
+1. **Test signals.** `test_data.csv` is already in the repo: 262145 samples at 50 Hz. To make it again, set `flag_save = true` in `script_synthesizeNoise2TestBptree.m` and run that script in MATLAB. This overwrites the file.
+2. **The tree's estimate.** Run
+
+   ```sh
+   python BplusTree.py
+   ```
+
+   It reads the white noise plus random walk signal, **overwrites** `bpTree_WNpRWAVAR.csv`, saves a plot as `AVAR_whiterandom.png` and shows it. The white noise and the random walk have their own blocks of code near the end of the file, commented out. Use one block at a time: all three fill the same tree.
+3. **The comparison.** Run `script_compareBtreeWithFavar` in MATLAB. It clears the workspace and closes all figures first, then draws the comparison for each of the three signals.
+
+## Expected Results
+
+The tree's estimates for white noise plus random walk, from `bpTree_WNpRWAVAR.csv`, beside the values that theory gives for the noise settings used:
+
+| Correlation interval (samples) | AVAR from the tree (unit²) | AVAR from theory (unit²) |
+|---:|---:|---:|
+| 2 | 9.95e-3 | 1.00e-2 |
+| 6 | 3.35e-3 | 3.35e-3 |
+| 18 | 1.16e-3 | 1.16e-3 |
+| 54 | 5.05e-4 | 5.14e-4 |
+| 162 | 5.48e-4 | 5.55e-4 |
+| 486 | 1.26e-3 | 1.34e-3 |
+
+At longer intervals a level has few nodes, so its estimate scatters more. The theory column is `s/m + q*(2*m^2 + 1)/(6*m)` for an interval of `m` samples, with `s = 0.0004*50` the variance of the white noise and `q = 0.02^2/50` the variance of one step of the random walk.
+
+The comparison plots are in `Images/`, for viewing in MATLAB: `bpTree_WhiteNoiseAVAR.fig`, `bpTree_RandomWalkAVAR.fig` and `bpTree_WNpRWAVAR.fig`.
+
+## Tests
+
+From the `Functions` folder:
 
 ```sh
-help fcn_fcnname
+python -m unittest -v test_BplusTree
 ```
 
-for any function to view function details.
+The tests compare the tree's shape with the figures above, the AVAR of short signals with values worked out by hand, and the AVAR of the three test signals with the stored results. They write nothing in the repo.
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
+**Status, December 2026:** the tests are written but have not been run yet. `test_find` is expected to fail until `find` is repaired (next section). The MATLAB functions have no tests in this repo.
 
-***
+## Known Limits
 
-### Examples
+- **Repeated times.** Two samples with the same time are stored together and counted as one, so the node's mean comes out wrong. Give every sample its own time.
+- **`BplusTree.find`** does not work: it uses a part of the node that does not exist. Nothing else in the repo calls it.
+- **Blocks do not overlap** in the tree, while FAVAR uses overlapping blocks. The tree's estimate therefore scatters more, mostly at long intervals.
 
-1. Run the main script to set up the workspace and demonstrate main outputs, including the figures included here:
-
-   ```sh
-   script_demo_Laps
-   ```
-
-    This exercises the main function of this code: fcn_Laps_breakDataIntoLaps
-
-2. After running the main script to define the included directories for utility functions, one can then navigate to the Functions directory and run any of the functions or scripts there as well. All functions for this library are found in the Functions sub-folder, and each has an associated test script. Run any of the various test scripts, such as:
-
-   ```sh
-   script_test_fcn_Laps_breakDataIntoLapIndices
-   ```
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-### Definition of Endpoints
-
-The codeset uses two types of zone definitions:
-
-1. A point location defined by the center and radius of the zone, and number of points that must be within this zone. An example of this would be "travel from home" or "to grandma's house". The point "zone" specification is given by an X,Y center location and a radius in the form of [X Y radius], as a 3x1 matrix. Whenever the path passes within the radius with a specified number of points within that radius, the minimum distance point then "triggers" the zone.
-
-    <img src=".\Images\point_zone_definition.png" alt="point_zone_definition picture" width="200" height="200">
-
-2. A line segment. An example is the start line or finish line of a race. A runner has not started or ended the race without crossing these lines. For line segment conditions, the inputs are condition formatted as: [X_start Y_start; X_end Y_end] wherein start denotes the starting coordinate of the line segment, end denotes the ending coordinate of the line segment. The direction of start/end lines of the segment are defined such that a correct crossing of the line is in the positive cross-product direction defined from the vector from start to end of the segment.
-
-    <img src=".\Images\linesegment_zone_definition.png" alt="linesegment_zone_definition picture" width="200" height="200">
-
-These two conditions can be mixed and matched, so that one could, for example, find every lap of data where someone went from a race start line (defined by a line segment) to a specific mountain peak defined by a point and radius.
-
-The two zone types above can be used to define three types of conditions:
-
-1. A start condition - where a lap starts. The lap does not end until and end condition is met.
-2. An end condition - where a lap ends. The lap cannot end until this condition is met.
-3. An excursion condition (optional) - a condition that must be met after the start point, and before the end point. The excursion condition must be met before the end point is counted.
-
-Why is an excursion point needed? Consider an example: it is common for the start line of a marathon to be quite close to the start line, sometimes even just a few hundred feet after the start line. This setup is for the practical reason that runners do not want to make long walks to/from starting locations to finish location either before, and definitely not after, such a race. As a consequence, it is common that, immediately after the start of the race, a runner will cross the finish line before actually finishing the race. This happens in field data collection when one accidentally passes a start/end station, and then backs up the vehicle to reset. In using these data recordings, we would not want these small segment to count as a complete laps, for example the 100-ish meter distance to be counted as a marathon run. Rather, one would require that the recorded data enter some excursion zone far away from the starting line for such a "lap" to count. Thus, this laps code allows one to define an excursion point as a location far out into the course that one must "hit" before the finish line is counted as the actual "finish" of the lap.
-
-* For each lap when there are repeats, the resulting laps of data include the lead-in and fade-out data, namely the datapoint immediately before the start condition was met, and the datapoint after the end condition is met. THIS CREATES REPLICATE DATA. However, this allows better merging of data for repeated laps, for example averaging data exactly from start to finish, or to more exactly calculate velocities on entry and exit of a lap by using windowed averages or filters.
-
-* Points inside the lap can be set for the point-type zones. These occur as optional input arguments in fcn_Laps_findPointZoneStartStopAndMinimum and in the core definition of a point zone as the 2nd argument. For example, the following code:
-
-  ```Matlab
-  start_definition = [10 3 0 0]; % Radius 10, 3 points must pass near [0 0]
-  ```
-
-  requires 3 points to occur within the start zone area.
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-<!-- LICENSE -->
 ## License
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-## Major release versions
-
-This code is still in development (alpha testing)
-
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-<!-- CONTACT -->
 ## Contact
 
 Sean Brennan - sbrennan@psu.edu
 
-Project Link: [hhttps://github.com/ivsg-psu/FeatureExtraction_DataClean_BreakDataIntoLaps](https://github.com/ivsg-psu/FeatureExtraction_DataClean_BreakDataIntoLaps)
+The tree was written by Rinith Pakala and updated by Satya Prasad, who also wrote the MATLAB code.
 
-<a href="#featureextraction_dataclean_breakdataintolaps">Back to top</a>
-
-***
-
-<!-- MARKDOWN LINKS & IMAGES -->
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
+Project link: <https://github.com/ivsg-psu/FeatureExtraction_AllanVariance_BplusTreeDatabaseImplementation>
