@@ -74,7 +74,7 @@ In the file names, WN stands for white noise, RW for random walk, and WNpRW for 
 
 ### Python: `BplusTree.py`
 
-- `BplusTree`: the tree. `insert(key, value)` adds one sample, with its time as the key.
+- `BplusTree`: the tree. `insert(key, value)` adds one sample, with its time as the key; `find(key, value)` tells whether that sample is in the tree.
 - `treeDepth`: the number of levels, the root included.
 - `leafDataAtNodeLevel`: the samples below each node of one level.
 - `AVAR_calculation_at_level`: the AVAR and the correlation interval of one level.
@@ -107,7 +107,7 @@ for time, value in samples:         # samples: your own pairs of time and value
 avar, intervals = AVAR_calculation_All_Levels(tree.root)
 ```
 
-The times must all be different (see [Known Limits](#known-limits)).
+The samples may arrive in any order. For repeated times, see [Known Limits](#known-limits).
 
 ### Repeat the comparison
 
@@ -148,14 +148,13 @@ From the `Functions` folder:
 python -m unittest -v test_BplusTree
 ```
 
-The tests compare the tree's shape with the figures above, the AVAR of short signals with values worked out by hand, and the AVAR of the three test signals with the stored results. They write nothing in the repo.
+The tests compare the tree's shape with the figures above, the AVAR of short signals with values worked out by hand, and the AVAR of the three test signals with the stored results. They write nothing in the repo and open no window. The run takes about a minute.
 
-**Status, December 2026:** the tests are written but have not been run yet. `test_find` is expected to fail until `find` is repaired (next section). The MATLAB functions have no tests in this repo.
+All 15 tests passed on 2026-12-25 with Python 3.12.10, pandas 3.1.2 and matplotlib 3.11.2. The MATLAB functions have no tests in this repo.
 
 ## Known Limits
 
-- **Repeated times.** Two samples with the same time are stored together and counted as one, so the node's mean comes out wrong. Give every sample its own time.
-- **`BplusTree.find`** does not work: it uses a part of the node that does not exist. Nothing else in the repo calls it.
+- **Repeated times.** Samples with the same time stay together in one leaf and are all counted. A leaf then holds more samples than usual, so many repeats make the block sizes uneven.
 - **Blocks do not overlap** in the tree, while FAVAR uses overlapping blocks. The tree's estimate therefore scatters more, mostly at long intervals.
 
 ## License

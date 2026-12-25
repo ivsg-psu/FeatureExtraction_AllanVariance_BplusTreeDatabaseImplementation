@@ -14,6 +14,8 @@
 #   6. Added comments to make understable to a ME grad
 #   7. 2026-12-24: the calculation at the bottom runs only when this file is run
 #      as a script, so that importing it (as test_BplusTree.py does) writes no files
+#   8. 2026-12-25: repaired 'find', which now takes the key first, as 'insert' does
+#   9. 2026-12-25: data with the same key are all counted in the AVAR
 
 # math function are used for calculations and pandas is used for data modifications
 import math
@@ -125,15 +127,12 @@ class BplusTree:
 
         return current_node
 
-    # Find if tree contains the value, key combination
-    def find(self, value, key):
-        l = self.search(value)
-        for i, item in enumerate(l.values):
-            if item == value:
-                if key in l.keys[i]:
-                    return True
-                else:
-                    return False
+    # Find if tree contains the key, value combination
+    def find(self, key, value):
+        leaf_node = self.search(key)    # The only leaf node that can hold the KEY
+        for i, leaf_key in enumerate(leaf_node.keys):
+            if (float(key) == float(leaf_key)):
+                return value in leaf_node.children[i]   # All data stored under this KEY
         return False
 
     # Insertion of KEY at parent node
@@ -256,8 +255,10 @@ def AVAR_calculation_at_level(tree, level):
 
     for level_node_data in leaf_data:
         level_node_sum = sum(sum(leaf_key_data) for leaf_key_data in level_node_data)
-        level_node_mean_list.append(level_node_sum / len(level_node_data))  # fetching mean of each level node
-        level_node_weight_list.append(len(level_node_data))                 # fetching weights of each level node
+        # Count the data, not the KEYS: one KEY holds several data when a time is repeated
+        level_node_weight = sum(len(leaf_key_data) for leaf_key_data in level_node_data)
+        level_node_mean_list.append(level_node_sum / level_node_weight) # fetching mean of each level node
+        level_node_weight_list.append(level_node_weight)                # fetching weights of each level node
 
     #for plotting purpose
     # min_level_node_weight = min(level_node_weight_list)

@@ -16,9 +16,9 @@
 - File sizes: under 20 MB may be committed; over 20 MB goes to `LargeData/` (never committed) unless the repo owner approves an exception, recorded in `Documents/Claude/style_exceptions.md` (KIT-D030). (GitHub warns at 50 MB and refuses 100 MB.) No `LargeData/` folder yet. `Functions/test_data.csv` is 16.3 MB, close to the limit.
 
 ## Purpose
-Estimates Allan variance (AVAR) from data stored in a B+ tree: each level of the tree groups the samples into nodes, and the differences between neighboring node means give the AVAR at that level's average node size (from Functions/BplusTree.py:248-285). MATLAB scripts make the noise test signals and compare the tree's estimate with the FAVAR algorithm and its confidence bounds (from Functions/script_compareBtreeWithFavar.m:3). Who uses it: waiting on Sean.
+Estimates Allan variance (AVAR) from data stored in a B+ tree: each level of the tree groups the samples into nodes, and the differences between neighboring node means give the AVAR at that level's average node size (from Functions/BplusTree.py:247-286). MATLAB scripts make the noise test signals and compare the tree's estimate with the FAVAR algorithm and its confidence bounds (from Functions/script_compareBtreeWithFavar.m:3). Who uses it: waiting on Sean.
 
-State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten on 2026-12-24 and waits for Sean's review (W001). Tests exist for the Python tree only and have not been run yet (W003). No demo, no installer (from the file list).
+State: research code by Rinith Pakala and Satya Prasad (from the file headers). `README.md` was rewritten on 2026-12-24 and waits for Sean's review (W001). Tests exist for the Python tree only; all pass (2026-12-25). No demo, no installer (from the file list).
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -27,11 +27,11 @@ State: research code by Rinith Pakala and Satya Prasad (from the file headers). 
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-None of these has been run by Claude. All need `Functions/` as the current folder, since files are named without a path. The order:
+Claude has run the tests only, not steps 1 to 3 on the full signals. The three steps need `Functions/` as the current folder, since files are named without a path. The order:
 1. Test signals: `script_synthesizeNoise2TestBptree` in MATLAB; it writes `test_data.csv` only with `flag_save = true` (from Functions/script_synthesizeNoise2TestBptree.m:20,31-37).
 2. Tree estimate: `python BplusTree.py`; needs pandas and matplotlib. As committed it does only the white noise + random walk column; the other two columns are commented-out blocks, to be used one at a time since all fill the same tree (from the end of Functions/BplusTree.py).
 3. Comparison, 4 figures: `script_compareBtreeWithFavar` in MATLAB (from Functions/script_compareBtreeWithFavar.m).
-- Tests of the tree: `python -m unittest -v test_BplusTree`; they write nothing in the repo (from Functions/test_BplusTree.py). The MATLAB functions have no tests here.
+- Tests of the tree, from the repo's root: `py -3.12 -m unittest discover -v -s Functions`; about a minute, no window, nothing written in the repo (from Functions/test_BplusTree.py). On Sean's computer it is always `py -3.12`: plain `python` does not work, and the default Python there lacks the packages. The MATLAB functions have no tests here.
 - Demo script: none.
 
 ## Layout (only what differs from the profile's standard)
@@ -57,14 +57,12 @@ None of these has been run by Claude. All need `Functions/` as the current folde
 
 ## Glossary
 - AVAR: Allan variance. FAVAR: the fast, recursive way to compute it for intervals that are powers of 2 (from Functions/fcn_AVAR_favar.m:4-7).
-- B+ tree: a sorted tree whose data sits only in the bottom (leaf) nodes; "order" is the most children a node may have, 4 here (from Functions/BplusTree.py:292-295).
+- B+ tree: a sorted tree whose data sits only in the bottom (leaf) nodes; "order" is the most children a node may have, 4 here (from Functions/BplusTree.py:293-295).
 - WN, RW, WNpRW: white noise, random walk, white noise plus random walk (from Functions/script_compareBtreeWithFavar.m:16-18).
 - DOF: degrees of freedom, used for the confidence bounds (from Functions/fcn_AVAR_empiricalDOFofAVARofNoise.m:5).
 
 ## Gotchas
 - Running `BplusTree.py` overwrites the tracked `bpTree_WNpRWAVAR.csv`, writes `AVAR_whiterandom.png` (not git-ignored) and opens a plot window; importing it does none of this since the main guard of 2026-12-24 (from the end of Functions/BplusTree.py).
-- Two samples with the same time are summed but counted as one, so the AVAR is wrong (W006; from Functions/BplusTree.py:256-261).
 - `script_synthesizeNoise2TestBptree` overwrites the tracked `test_data.csv` when `flag_save` is true; it is false as committed (from its lines 20 and 36).
 - Both MATLAB scripts start with `clear all`, `close all` and `clc`: never in Sean's own MATLAB (from their lines 10-12).
-- `BplusTree.find` uses a node field that does not exist, so any call would stop; nothing calls it (W002; from Functions/BplusTree.py:129-137).
 - The comparison skips the first row of each result file, the level with only two nodes (from Functions/script_compareBtreeWithFavar.m:47).

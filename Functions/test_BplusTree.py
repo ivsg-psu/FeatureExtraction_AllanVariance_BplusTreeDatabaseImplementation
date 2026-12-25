@@ -19,6 +19,8 @@ import sys
 import tempfile
 import unittest
 
+os.environ['MPLBACKEND'] = 'Agg'    # Plots are never shown; must come before the import below
+
 import BplusTree
 
 FUNCTIONS_FOLDER = os.path.dirname(os.path.abspath(__file__))
@@ -112,16 +114,20 @@ class TestTreeShape(unittest.TestCase):
 class TestFind(unittest.TestCase):
 
     def test_find(self):
-        # Reading the code shows that find uses "values", which a node does not have,
-        # so this test is expected to stop with an AttributeError until find is
-        # repaired (W002 in Documents/Claude/work_queue.md).
-        # In find(value, key) the names are swapped compared with insert(key, value):
-        # the time comes first in both.
+        # Guards bug B001: find used a part of the node that does not exist
         tree = BplusTree.BplusTree(ORDER)
         tree.insert(1, 5)
         self.assertTrue(tree.find(1, 5))
         self.assertFalse(tree.find(1, 6))   # The time exists, with another value
         self.assertFalse(tree.find(2, 5))   # The time does not exist
+
+    def test_find_in_a_larger_tree(self):
+        tree = tree_from_values([10 * time for time in range(1, 18)])
+        tree.insert(9, 91)                  # A second sample at time 9
+        for time in range(1, 18):
+            self.assertTrue(tree.find(time, 10 * time))
+        self.assertTrue(tree.find(9, 91))
+        self.assertFalse(tree.find(9.5, 90))
 
 
 class TestAllanVariance(unittest.TestCase):
@@ -157,6 +163,19 @@ class TestAllanVariance(unittest.TestCase):
         for level_avar in avar:
             self.assertEqual(level_avar, 0)
 
+    def test_repeated_time(self):
+        # Guards bug B002: two samples with the same time were counted as one.
+        # Time 3 occurs twice. The leaves hold times 1, 2 and times 3, 4, 5,
+        # so the samples are 1, 3 (mean 2) and 2, 6, 4, 8 (mean 5).
+        # AVAR = (2 - 5)^2 / 2 = 9/2. Interval: 6 samples in 2 nodes = 3.
+        tree = BplusTree.BplusTree(ORDER)
+        for time, value in [(1, 1), (2, 3), (3, 2), (3, 6), (4, 4), (5, 8)]:
+            tree.insert(time, value)
+        avar, intervals = BplusTree.AVAR_calculation_All_Levels(tree.root)
+        self.assertEqual(len(avar), 1)
+        self.assertAlmostEqual(avar[0], 9 / 2, places=12)
+        self.assertEqual(intervals, [3])
+
 
 class TestStoredResults(unittest.TestCase):
 
@@ -185,6 +204,31 @@ class TestStoredResults(unittest.TestCase):
 
     def test_white_noise_plus_random_walk(self):
         self.check_column('White_Random', 'bpTree_WNpRWAVAR.csv')
+
+
+class TestScript(unittest.TestCase):
+
+    def test_run_as_script(self):
+        # Run BplusTree.py itself in a temporary folder, on the short signal of
+        # test_unequal_nodes, so that the files in this repository are not touched
+        environment = dict(os.environ)
+        environment['PYTHONWARNINGS'] = 'ignore'    # Agg warns that it shows no window
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'test_data.csv'), 'w', newline='') as file:
+                writer = csv.writer(file)
+                writer.writerow(['Time', 'WhiteNoise', 'RandomWalk', 'White_Random'])
+                for i, value in enumerate([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]):
+                    writer.writerow([i / 50, 0, 0, value])
+            exit_code = subprocess.call([sys.executable, os.path.join(FUNCTIONS_FOLDER, 'BplusTree.py')],
+                                        cwd=folder, env=environment)
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(sorted(os.listdir(folder)),
+                             ['AVAR_whiterandom.png', 'bpTree_WNpRWAVAR.csv', 'test_data.csv'])
+            with open(os.path.join(folder, 'bpTree_WNpRWAVAR.csv'), newline='') as file:
+                rows = list(csv.DictReader(file))
+        self.assertEqual([int(row['correlation_interval']) for row in rows], [6, 2])
+        self.assertAlmostEqual(float(rows[0]['AVAR']), 121 / 1800, places=12)
+        self.assertAlmostEqual(float(rows[1]['AVAR']), 89 / 27, places=12)
 
 
 class TestImport(unittest.TestCase):
