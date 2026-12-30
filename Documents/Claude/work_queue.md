@@ -1,5 +1,5 @@
-# Work queue: BPlusTreeImplementation   (updated 2026-12-25)
-Next IDs: Q005 · S001 · W011 · D004 · T001 · B003 · L001 · R001
+# Work queue: BPlusTreeImplementation   (updated 2026-12-29)
+Next IDs: Q005 · S001 · W012 · D004 · T001 · B003 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -91,6 +91,7 @@ Next IDs: Q005 · S001 · W011 · D004 · T001 · B003 · L001 · R001
   8. Not changed: the two study scripts, `BplusTree.py`, and the six `fcn_AVAR_` copies, which have no test scripts here (their home is the library). No code zips, nothing over 20 MB found.
 
 ## Finished (newest first)
+- 2026-12-29 W011, this repo's row in the Allan variance overview checked for its coordinating agent (REQ_0_AllanVarianceRoot_W002): nothing wrong; the repo is public, `main` is still e78ed7d, and it has no releases.
 - 2026-12-25 W010, the library runs here without a warning: fixed in its release AVAR_2026_12_25b, which also lists its own dependencies. Checked here: no warning, and both study scripts match the saved files as before. The receipt for REQ_BPlusTreeImplementation_W010 has not come yet.
 - 2026-12-25 W004, the shared AVAR functions come from the library: it is listed in `dependencies.json`, and the main demo installs its newest release (AVAR_2026_12_25 first, now AVAR_2026_12_25b); the four old copies are in `Archive/`, off the path. The two noise generators stay here, since the library does not have them under these names. Results the same to the last digit; both MATLAB study scripts run and match the saved signals and plots, confidence bounds included, apart from the top level (W009). Merge pending.
 - 2026-12-25 W007, the repo follows the IVSG template, release v1.10: main demo with the unchanged bootstrap block, installer, `dependencies.json`, `DemoScripts/`, `Data/`; the three copied demo functions pass their test scripts. Merge pending.
